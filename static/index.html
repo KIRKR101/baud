@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101010" />
+    <title>BAUD</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="screen">
+      <aside class="sidebar">
+        <div class="sidebar-title">CHANNELS</div>
+        <nav id="channels" aria-label="Chat channels">
+          <button
+            class="channel active"
+            data-channel="general"
+            aria-current="true"
+          >
+            # general
+          </button>
+          <button class="channel" data-channel="after-hours">
+            # after-hours
+          </button>
+          <button class="channel" data-channel="help-desk"># help-desk</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <button
+            id="edit-name"
+            class="handle"
+            aria-label="Edit profile"
+            title="Edit profile"
+          >
+            <span id="my-name">guest</span
+            ><span class="edit-profile-label">EDIT PROFILE</span>
+          </button>
+        </div>
+      </aside>
+      <main class="chat">
+        <header class="chat-head">
+          <h1># <span id="channel-name">general</span></h1>
+          <div class="online">
+            <span class="status-dot"></span>
+            <span id="online-count">0</span> ONLINE
+          </div>
+        </header>
+        <div class="history-wrap">
+          <div
+            class="messages"
+            id="messages"
+            role="region"
+            aria-label="Messages"
+            aria-describedby="history-keys"
+            tabindex="0"
+          ></div>
+          <button id="jump-latest" class="jump-latest" type="button" hidden>
+            ↓ LATEST
+          </button>
+        </div>
+        <p id="history-keys" class="sr-only">
+          Use up and down arrows to browse messages. R replies, P opens the
+          sender profile, and Enter follows a reply. Escape returns to the
+          composer.
+        </p>
+        <div class="compose-wrap">
+          <div id="reply-preview" class="reply-preview" hidden>
+            <span id="reply-preview-text"></span
+            ><button type="button" id="cancel-reply" aria-label="Cancel reply">
+              ×
+            </button>
+          </div>
+          <div
+            id="command-feedback"
+            class="command-feedback"
+            role="status"
+            hidden
+          ></div>
+          <div
+            id="command-menu"
+            class="command-menu"
+            role="listbox"
+            aria-label="Command suggestions"
+            hidden
+          ></div>
+          <form id="compose">
+            <span class="prompt" aria-hidden="true">&gt;</span
+            ><input
+              id="message-input"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="command-menu"
+              maxlength="500"
+              autocomplete="off"
+              placeholder="Message or /help"
+              aria-label="Message"
+            /><button type="submit">
+              SEND <span aria-hidden="true">↵</span>
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+    <dialog id="name-dialog">
+      <form method="dialog" id="name-form">
+        <div class="dialog-title">EDIT PROFILE</div>
+        <label for="name-input">Handle</label
+        ><input id="name-input" maxlength="20" required /><label for="bio-input"
+          >Bio</label
+        ><textarea
+          id="bio-input"
+          maxlength="280"
+          rows="4"
+          placeholder="Tell others about yourself"
+        ></textarea>
+        <div class="dialog-actions">
+          <button value="cancel" formnovalidate>CANCEL</button
+          ><button value="save">SAVE</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="help-dialog">
+      <div class="dialog-title">COMMANDS</div>
+      <dl class="help-list">
+        <dt>/help</dt>
+        <dd>Show this list</dd>
+        <dt>/nick [name]</dt>
+        <dd>Change your handle</dd>
+        <dt>/join &lt;channel&gt;</dt>
+        <dd>Switch channels</dd>
+        <dt>/users</dt>
+        <dd>Browse user profiles</dd>
+        <dt>/top</dt>
+        <dd>Jump to the first message</dd>
+        <dt>/bottom</dt>
+        <dd>Scroll to the latest message</dd>
+      </dl>
+      <div class="dialog-title shortcuts-title">KEYBOARD</div>
+      <dl class="help-list">
+        <dt data-shortcut="M">Alt+M</dt>
+        <dd>Browse messages</dd>
+        <dt>↑ / ↓</dt>
+        <dd>Move between messages or channels</dd>
+        <dt>R / P</dt>
+        <dd>Reply / open profile on a message</dd>
+        <dt>Enter</dt>
+        <dd>Follow a message reply</dd>
+        <dt data-shortcut="1–3">Alt+1–3</dt>
+        <dd>Switch channels</dd>
+        <dt data-shortcut="U">Alt+U</dt>
+        <dd>Open users</dd>
+        <dt>F1 / F2</dt>
+        <dd>Edit profile / next channel</dd>
+        <dt>Esc</dt>
+        <dd>Close or return to composer</dd>
+      </dl>
+      <form method="dialog" class="dialog-actions">
+        <button value="close">CLOSE</button>
+      </form>
+    </dialog>
+    <dialog id="users-dialog" aria-labelledby="users-title">
+      <div class="dialog-title" id="users-title">USERS</div>
+      <div id="users-content" class="users-content"></div>
+      <form method="dialog" class="dialog-actions">
+        <button value="close">CLOSE</button>
+      </form>
+    </dialog>
+    <script src="/app.js"></script>
+  </body>
+</html>
