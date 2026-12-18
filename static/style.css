@@ -1068,3 +1068,42 @@ dialog {
     min-width: 18px;
   }
 }
+
+#create-channel {
+  min-height: 44px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: #aaa;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#create-channel:hover {
+  background: #292929;
+  color: #5692ff;
+}
+#create-channel:focus-visible {
+  outline-offset: -2px;
+}
+#channel-dialog label[for="admin-password"] {
+  margin-top: 18px;
+}
+#channel-error {
+  color: #ff9b9b;
+  line-height: 1.4;
+  margin: 14px 0 0;
+}
+#channel-error[hidden] {
+  display: none;
+}
+@media (max-width: 600px) {
+  #create-channel {
+    width: auto;
+    flex: none;
+    padding: 12px 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}

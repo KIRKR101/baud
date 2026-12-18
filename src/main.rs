@@ -32,6 +32,7 @@ struct AppState {
     db: SqlitePool,
     online: Arc<AtomicUsize>,
     users_online: Arc<Mutex<HashMap<String, usize>>>,
+    admin_password: Option<String>,
 }
 #[derive(Clone, Serialize)]
 struct Reply {
@@ -78,10 +79,14 @@ async fn main() {
         db,
         online: Arc::new(AtomicUsize::new(0)),
         users_online: Arc::new(Mutex::new(HashMap::new())),
+        admin_password: std::env::var("BAUD_ADMIN_PASSWORD")
+            .ok()
+            .filter(|s| !s.is_empty()),
     };
     let app = Router::new()
         .route("/ws", get(ws))
         .route("/messages", get(get_messages))
+        .route("/channels", get(get_channels).post(create_channel))
         .route("/users", get(get_users))
         .fallback_service(ServeDir::new("static").append_index_html_on_directories(true))
         .with_state(state);
@@ -144,8 +149,92 @@ async fn init_db() -> Result<SqlitePool, sqlx::Error> {
             .await?;
     }
     sqlx::query("INSERT OR IGNORE INTO users (id, name) SELECT sender_id, name FROM messages WHERE sender_id != '' GROUP BY sender_id").execute(&mut *tx).await?;
+    sqlx::query("CREATE TABLE IF NOT EXISTS channels (name TEXT PRIMARY KEY)")
+        .execute(&mut *tx)
+        .await?;
+    for name in ["general", "after-hours", "help-desk"] {
+        sqlx::query("INSERT OR IGNORE INTO channels (name) VALUES (?)")
+            .bind(name)
+            .execute(&mut *tx)
+            .await?;
+    }
     tx.commit().await?;
     Ok(db)
+}
+
+async fn channel_exists(db: &SqlitePool, name: &str) -> Result<bool, StatusCode> {
+    sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM channels WHERE name = ?)")
+        .bind(name)
+        .fetch_one(db)
+        .await
+        .map(|n| n != 0)
+        .map_err(|err| {
+            eprintln!("Failed to check channel: {err}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })
+}
+
+async fn get_channels(State(state): State<AppState>) -> Result<Json<Vec<String>>, StatusCode> {
+    let names = sqlx::query_scalar::<_, String>("SELECT name FROM channels ORDER BY rowid")
+        .fetch_all(&state.db)
+        .await
+        .map_err(|err| {
+            eprintln!("Failed to load channels: {err}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+    Ok(Json(names))
+}
+
+#[derive(Deserialize)]
+struct NewChannel {
+    name: String,
+    password: String,
+}
+
+async fn create_channel(
+    State(state): State<AppState>,
+    Json(input): Json<NewChannel>,
+) -> Result<StatusCode, StatusCode> {
+    let Some(password) = state.admin_password.as_deref() else {
+        return Err(StatusCode::SERVICE_UNAVAILABLE);
+    };
+    if password != input.password {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let name = input.name.trim();
+    if name.is_empty()
+        || name.len() > 32
+        || !name
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+        || name.starts_with('-')
+        || name.ends_with('-')
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let result = sqlx::query("INSERT OR IGNORE INTO channels (name) VALUES (?)")
+        .bind(name)
+        .execute(&state.db)
+        .await
+        .map_err(|err| {
+            eprintln!("Failed to create channel: {err}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+    if result.rows_affected() == 0 {
+        return Err(StatusCode::CONFLICT);
+    }
+    let _ = state.tx.send(Event {
+        kind: "channel".into(),
+        id: 0,
+        reply: None,
+        sender_id: String::new(),
+        channel: name.into(),
+        name: String::new(),
+        text: String::new(),
+        time: 0,
+        online: 0,
+    });
+    Ok(StatusCode::CREATED)
 }
 
 #[derive(Deserialize)]
@@ -158,9 +247,10 @@ async fn get_messages(
     State(state): State<AppState>,
     Query(query): Query<HistoryQuery>,
 ) -> Result<Json<Vec<Event>>, StatusCode> {
-    if !["general", "after-hours", "help-desk"].contains(&query.channel.as_str())
-        || query.before.is_some_and(|id| id <= 0)
-    {
+    if query.before.is_some_and(|id| id <= 0) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    if !channel_exists(&state.db, &query.channel).await? {
         return Err(StatusCode::BAD_REQUEST);
     }
     let rows = sqlx::query("SELECT m.id, m.sender_id, m.channel, m.name, m.text, m.time, p.id AS parent_id, p.sender_id AS parent_sender, p.name AS parent_name, p.text AS parent_text FROM messages m LEFT JOIN messages p ON p.id = m.reply_to AND p.channel = m.channel WHERE m.channel = ? AND (? IS NULL OR (m.time, m.id) < (SELECT time, id FROM messages WHERE channel = m.channel AND id = ?)) ORDER BY m.time DESC, m.id DESC LIMIT 50")
@@ -274,7 +364,8 @@ async fn session(socket: WebSocket, state: AppState) {
                             continue;
                         }
                         let text: String = msg.text.trim().chars().take(500).collect();
-                        if text.is_empty() || !["general", "after-hours", "help-desk"].contains(&msg.channel.as_str()) { continue; }
+                        if text.is_empty() { continue; }
+                        match channel_exists(&state.db, &msg.channel).await { Ok(true) => {}, Ok(false) => continue, Err(_) => break }
                         let reply = if let Some(id) = msg.reply_to {
                             match sqlx::query("SELECT id, sender_id, name, text FROM messages WHERE id = ? AND channel = ?").bind(id).bind(&msg.channel).fetch_optional(&state.db).await {
                                 Ok(Some(row)) => Some(Reply { id: row.get("id"), sender_id: row.get("sender_id"), name: row.get("name"), text: row.get("text") }),
@@ -319,6 +410,56 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    async fn only_admin_can_create_valid_unique_channels() {
+        let db = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE channels (name TEXT PRIMARY KEY)")
+            .execute(&db)
+            .await
+            .unwrap();
+        let (tx, mut rx) = broadcast::channel(8);
+        let mut state = AppState {
+            tx,
+            db,
+            online: Arc::new(AtomicUsize::new(0)),
+            users_online: Arc::new(Mutex::new(HashMap::new())),
+            admin_password: Some("secret".into()),
+        };
+        let request = |name: &str, password: &str| {
+            Json(NewChannel {
+                name: name.into(),
+                password: password.into(),
+            })
+        };
+        assert_eq!(
+            create_channel(State(state.clone()), request("news", "wrong")).await,
+            Err(StatusCode::UNAUTHORIZED)
+        );
+        assert_eq!(
+            create_channel(State(state.clone()), request("Bad name", "secret")).await,
+            Err(StatusCode::BAD_REQUEST)
+        );
+        assert_eq!(
+            create_channel(State(state.clone()), request("news", "secret")).await,
+            Ok(StatusCode::CREATED)
+        );
+        assert_eq!(rx.try_recv().unwrap().channel, "news");
+        assert!(channel_exists(&state.db, "news").await.unwrap());
+        assert_eq!(
+            create_channel(State(state.clone()), request("news", "secret")).await,
+            Err(StatusCode::CONFLICT)
+        );
+        state.admin_password = None;
+        assert_eq!(
+            create_channel(State(state), request("other", "")).await,
+            Err(StatusCode::SERVICE_UNAVAILABLE)
+        );
+    }
+
+    #[tokio::test]
     async fn history_paginates_by_timestamp_then_id() {
         let db = SqlitePoolOptions::new()
             .max_connections(1)
@@ -327,6 +468,14 @@ mod tests {
             .unwrap();
         sqlx::query("CREATE TABLE messages (id INTEGER PRIMARY KEY, sender_id TEXT NOT NULL, channel TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, time INTEGER NOT NULL, reply_to INTEGER)")
             .execute(&db).await.unwrap();
+        sqlx::query("CREATE TABLE channels (name TEXT PRIMARY KEY)")
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO channels VALUES ('general')")
+            .execute(&db)
+            .await
+            .unwrap();
         for id in 1..=130 {
             let time = if id <= 70 { 200 } else { 100 };
             sqlx::query("INSERT INTO messages VALUES (?, '', 'general', 'name', 'text', ?, NULL)")
@@ -342,6 +491,7 @@ mod tests {
             db,
             online: Arc::new(AtomicUsize::new(0)),
             users_online: Arc::new(Mutex::new(HashMap::new())),
+            admin_password: None,
         };
         let mut before = None;
         let mut pages = Vec::new();

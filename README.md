@@ -2,6 +2,10 @@
 
 Baud is a simple chat app, inspired by my personal amalgamation of classic computer aesthetics. It is built using Rust, Axum, and Tokio, is pretty fast and fun to use, and is tuned for keyboard-only use. Run it using `cargo run`.
 
+## Creating channels
+
+Set `BAUD_ADMIN_PASSWORD` when starting the server, for example `BAUD_ADMIN_PASSWORD="your-secret" cargo run`. Use **+ CREATE CHANNEL** and enter that password. Channel names use lowercase letters, numbers, and hyphens (up to 32 characters). Channels persist across restarts and appear for connected users. If the variable is unset, channel creation is disabled. Keep the password private and use HTTPS when accessing the server over a network.
+
 ## Keyboard shortcuts
 
 Use Option in place of Alt on a Mac.

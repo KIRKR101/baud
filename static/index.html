@@ -11,19 +11,8 @@
     <div class="screen">
       <aside class="sidebar">
         <div class="sidebar-title">CHANNELS</div>
-        <nav id="channels" aria-label="Chat channels">
-          <button
-            class="channel active"
-            data-channel="general"
-            aria-current="true"
-          >
-            # general
-          </button>
-          <button class="channel" data-channel="after-hours">
-            # after-hours
-          </button>
-          <button class="channel" data-channel="help-desk"># help-desk</button>
-        </nav>
+        <nav id="channels" aria-label="Chat channels"></nav>
+        <button id="create-channel" type="button">+ CREATE CHANNEL</button>
         <div class="sidebar-bottom">
           <button
             id="edit-name"
@@ -101,6 +90,17 @@
         </div>
       </main>
     </div>
+    <dialog id="channel-dialog" aria-labelledby="channel-dialog-title">
+      <form id="channel-form">
+        <div class="dialog-title" id="channel-dialog-title">CREATE CHANNEL</div>
+        <label for="new-channel-name">Channel name</label>
+        <input id="new-channel-name" maxlength="32" pattern="[a-z0-9]+([a-z0-9\-]*[a-z0-9])?" required placeholder="lowercase-letters-and-numbers" />
+        <label for="admin-password">Server administrator password</label>
+        <input id="admin-password" type="password" autocomplete="current-password" required />
+        <p id="channel-error" role="alert" hidden></p>
+        <div class="dialog-actions"><button type="button" id="cancel-channel">CANCEL</button><button type="submit">CREATE</button></div>
+      </form>
+    </dialog>
     <dialog id="name-dialog">
       <form method="dialog" id="name-form">
         <div class="dialog-title">EDIT PROFILE</div>

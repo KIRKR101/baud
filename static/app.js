@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const channels = ["general", "after-hours", "help-desk"];
+const channels = [];
 let current = "general";
 let name =
   localStorage.getItem("baud-name") ||
@@ -20,8 +20,55 @@ let histories = {};
 let generation = 0;
 let replyingTo = null;
 let selectedMessage = null;
-const unread = Object.fromEntries(channels.map((channel) => [channel, 0]));
+const unread = {};
 let newBelow = 0;
+function addChannel(channel) {
+  if (channels.includes(channel)) return;
+  channels.push(channel);
+  unread[channel] = 0;
+  const button = document.createElement("button");
+  button.className = "channel";
+  button.dataset.channel = channel;
+  button.textContent = `# ${channel}`;
+  button.classList.toggle("active", channel === current);
+  if (channel === current) button.setAttribute("aria-current", "true");
+  button.addEventListener("click", () => selectChannel(channel));
+  $("channels").append(button);
+}
+async function refreshChannels() {
+  try {
+    const response = await fetch("/channels");
+    if (!response.ok) throw new Error();
+    for (const channel of await response.json()) addChannel(channel);
+  } catch (_) { feedback("Could not load channels. Reconnecting…"); }
+}
+$("create-channel").addEventListener("click", () => {
+  $("channel-error").hidden = true;
+  $("channel-form").reset();
+  $("channel-dialog").showModal();
+  $("new-channel-name").focus();
+});
+$("channel-dialog").addEventListener("close", () => { $("admin-password").value = ""; });
+$("cancel-channel").addEventListener("click", () => $("channel-dialog").close());
+$("channel-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = e.submitter;
+  button.disabled = true;
+  try {
+    const response = await fetch("/channels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: $("new-channel-name").value, password: $("admin-password").value }) });
+    if (!response.ok) {
+      const messages = { 400: "Use 1–32 lowercase letters, numbers, or hyphens; start and end with a letter or number.", 401: "Incorrect administrator password.", 503: "Channel creation is disabled. Restart the server with BAUD_ADMIN_PASSWORD set.", 409: "That channel already exists." };
+      throw new Error(messages[response.status] || "Could not create channel. Try again.");
+    }
+    const channel = $("new-channel-name").value.trim();
+    addChannel(channel);
+    $("channel-dialog").close();
+    $("admin-password").value = "";
+    selectChannel(channel);
+    $("message-input").focus();
+  } catch (err) { $("channel-error").textContent = err.message; $("channel-error").hidden = false; }
+  finally { button.disabled = false; }
+});
 function atLatest() {
   const box = $("messages");
   return box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -90,6 +137,7 @@ function connect() {
     `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`,
   );
   socket.addEventListener("open", () => {
+    refreshChannels();
     generation++;
     histories = {};
     latestNames = {};
@@ -100,6 +148,7 @@ function connect() {
   });
   socket.addEventListener("message", ({ data }) => {
     const event = JSON.parse(data);
+    if (event.kind === "channel") addChannel(event.channel);
     if (event.kind === "nick") {
       latestNames[event.sender_id] = event.name;
       for (const h of Object.values(histories))
@@ -320,11 +369,6 @@ function selectChannel(channel) {
   renderMessages("bottom");
   if (!history(channel).loaded) loadOlder(channel, true);
 }
-document
-  .querySelectorAll(".channel")
-  .forEach((el) =>
-    el.addEventListener("click", () => selectChannel(el.dataset.channel)),
-  );
 $("messages").addEventListener("scroll", () => {
   updateLatest();
   if (
@@ -805,6 +849,7 @@ $("name-dialog").addEventListener("close", () => {
 });
 document.addEventListener("keydown", (e) => {
   if (
+    $("channel-dialog").open ||
     $("name-dialog").open ||
     $("help-dialog").open ||
     $("users-dialog").open ||
@@ -841,7 +886,7 @@ document.addEventListener("keydown", (e) => {
       return;
     }
     const channelIndex = ["Digit1", "Digit2", "Digit3"].indexOf(e.code);
-    if (channelIndex !== -1) {
+    if (channelIndex !== -1 && channels[channelIndex]) {
       e.preventDefault();
       selectChannel(channels[channelIndex]);
       $("message-input").focus();
@@ -855,7 +900,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "F2") {
     e.preventDefault();
-    selectChannel(channels[(channels.indexOf(current) + 1) % channels.length]);
+    if (channels.length) selectChannel(channels[(channels.indexOf(current) + 1) % channels.length]);
     return;
   }
   if (e.key === "Escape") {
