@@ -12,7 +12,7 @@
       <aside class="sidebar">
         <div class="sidebar-title">CHANNELS</div>
         <nav id="channels" aria-label="Chat channels"></nav>
-        <button id="create-channel" type="button">+ CREATE CHANNEL</button>
+        <button id="create-channel" type="button" aria-label="Create channel"><span aria-hidden="true">+</span><span class="create-channel-label"> CREATE CHANNEL</span></button>
         <div class="sidebar-bottom">
           <button
             id="edit-name"
@@ -105,7 +105,7 @@
       <form method="dialog" id="name-form">
         <div class="dialog-title">EDIT PROFILE</div>
         <label for="name-input">Handle</label
-        ><input id="name-input" maxlength="20" required /><label for="bio-input"
+        ><input id="name-input" maxlength="14" required /><label for="bio-input"
           >Bio</label
         ><textarea
           id="bio-input"

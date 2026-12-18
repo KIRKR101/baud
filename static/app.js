@@ -602,8 +602,8 @@ function runCommand(text) {
       editName();
       return true;
     }
-    if (value.length > 20) {
-      feedback("Handle must be 20 characters or fewer.");
+    if (Array.from(value).length > 14) {
+      feedback("Handle must be 14 characters or fewer.");
       return false;
     }
     setName(value);
@@ -842,7 +842,7 @@ $("name-dialog").addEventListener("close", () => {
       return;
     }
     setName(
-      $("name-input").value.trim().slice(0, 20),
+      Array.from($("name-input").value.trim()).slice(0, 14).join(""),
       $("bio-input").value.trim(),
     );
   }

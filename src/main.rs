@@ -337,7 +337,7 @@ async fn session(socket: WebSocket, state: AppState) {
             incoming = receiver.next() => match incoming {
                 Some(Ok(Message::Text(raw))) => {
                     if let Ok(msg) = serde_json::from_str::<Incoming>(&raw) {
-                        let name: String = msg.name.trim().chars().take(20).collect();
+                        let name: String = msg.name.trim().chars().take(14).collect();
                         let sender_id = msg.sender_id;
                         if name.is_empty() || sender_id.len() != 36 || !sender_id.chars().all(|c| c.is_ascii_hexdigit() || c == '-') { continue; }
                         if let Some(ref registered) = registered_id {

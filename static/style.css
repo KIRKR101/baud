@@ -1,6 +1,6 @@
 @font-face {
-  font-family: VGA;
-  src: url("/WebPlus_IBM_VGA_8x16.woff") format("woff");
+  font-family: "Commit Mono";
+  src: url("/CommitMono-Regular.otf") format("opentype");
   font-display: swap;
 }
 * {
@@ -15,7 +15,7 @@ body {
   background: #101010;
   color: #eee;
   font:
-    16px VGA,
+    16px "Commit Mono",
     "Courier New",
     monospace;
 }
@@ -1106,4 +1106,201 @@ dialog {
     font-size: 13px;
     white-space: nowrap;
   }
+}
+
+/* Typography and interaction tokens */
+:root {
+  --surface: #101010;
+  --surface-raised: #191919;
+  --surface-hover: #292929;
+  --line: #484848;
+  --text: #ededed;
+  --muted: #b8b8b8;
+  --accent: #78a8ff;
+  --focus: #8bb7ff;
+  --ui-font: "Commit Mono", monospace;
+}
+body {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.sidebar-title,
+.channel,
+#create-channel,
+.edit-profile-label,
+.chat-head h1,
+.online,
+.date-divider,
+#compose button,
+.dialog-title,
+.dialog-actions button,
+.command-detail,
+.reply-action,
+.jump-latest,
+.unread-count,
+.user-online,
+.user-offline {
+  font-family: var(--ui-font);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.sidebar-title, .online, .date-divider, .edit-profile-label,
+.reply-action, .unread-count, .command-detail {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.sidebar-title { color: var(--muted); }
+.sidebar { border-color: var(--line); }
+#channels { min-height: 0; overflow-y: auto; }
+.channel, #create-channel {
+  min-height: 44px;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.channel { color: #d0d0d0; }
+.channel.active { color: var(--surface); background: var(--text); }
+#create-channel { color: var(--muted); }
+.channel:hover:not(.active), #create-channel:hover, .handle:hover,
+.user-row:hover, .users-back:hover { background: var(--surface-hover); color: var(--text); }
+#create-channel:hover { color: var(--accent); }
+.handle { font-size: 14px; }
+.handle #my-name { max-width: 100%; }
+.chat-head, .compose-wrap, .sidebar-bottom { border-color: var(--line); }
+.chat-head h1 { font-size: 22px; line-height: 1.4; }
+.online { color: #c4c4c4; }
+.status-dot { background: var(--accent); }
+.message { line-height: 1.65; }
+.message-name, .message-content, button.message-name { line-height: 1.65; }
+.message-name, button.message-name { color: var(--accent); }
+.message-content { max-width: 76ch; }
+.message time { color: var(--muted); font-size: 12px; }
+.date-divider { color: var(--muted); }
+.empty { color: var(--muted); }
+#compose { background: var(--surface-raised); }
+#message-input { font-size: 15px; line-height: 1.5; }
+#compose button, .dialog-actions button, .jump-latest {
+  font-size: 11px;
+  line-height: 1.5;
+}
+#compose button, .dialog-actions button { min-height: 44px; }
+#compose button:disabled, .dialog-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.prompt, .help-list dt, .user-online { color: var(--accent); }
+.command-option { line-height: 1.5; }
+.command-detail { align-self: center; }
+dialog { max-height: calc(100dvh - 32px); overflow: auto; }
+.dialog-title { font-size: 11px; line-height: 1.6; }
+dialog label { color: #c4c4c4; font-size: 13px; line-height: 1.5; }
+dialog input, dialog textarea { background: var(--surface); font-size: 15px; line-height: 1.5; }
+.help-list { font-size: 13px; line-height: 1.6; }
+.help-list dd { color: #d0d0d0; }
+.reply-quote, .reply-preview { line-height: 1.5; }
+.reply-quote:hover, .reply-action:hover, .handle:hover .edit-profile-label { color: var(--accent); }
+
+/* One focus treatment, inset where an outline would be clipped. */
+:where(button, input, textarea, .messages):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+:where(.channel, #create-channel, .handle, .user-row, .users-back, .messages):focus-visible {
+  outline-offset: -3px;
+}
+:where(.channel.active, #compose button, .dialog-actions button:last-child):focus-visible {
+  outline-color: #245db5;
+  outline-offset: -4px;
+}
+#message-input:focus-visible { outline: 0; }
+#compose:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+.message:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .sidebar { gap: 4px; }
+  #channels { overflow-x: auto; overflow-y: hidden; }
+  .channel, #create-channel { font-size: 11px; white-space: nowrap; }
+  #create-channel { min-width: 44px; color: var(--accent); text-align: center; }
+  .create-channel-label { display: none; }
+  .chat-head h1 { font-size: 16px; }
+  .online { font-size: 11px; }
+  .message { grid-template-columns: minmax(68px, 80px) minmax(0, 1fr); gap: 12px; font-size: 14px; }
+  .message, .message-name, .message-content, button.message-name { line-height: 1.6; }
+  #message-input { font-size: 16px; }
+}
+
+/* A compact terminal transcript with a dedicated sender column. */
+:root {
+  --type-small: 12px;
+  --type-ui: 14px;
+  --type-body: 15px;
+  --type-title: 19px;
+}
+body { font-size: var(--type-body); line-height: 1.5; }
+.sidebar-title, .edit-profile-label, .online, .date-divider,
+.unread-count, .reply-action, .command-detail {
+  font-size: var(--type-small);
+  line-height: 1.4;
+}
+.channel, #create-channel, .handle, #compose button,
+.dialog-actions button, .jump-latest, .dialog-title {
+  font-size: var(--type-ui);
+  line-height: 1.4;
+}
+.sidebar-title { margin-bottom: 12px; }
+.channel, #create-channel { min-height: 42px; padding-block: 10px; }
+.sidebar-bottom { margin-top: auto; }
+.chat-head h1 { font-size: var(--type-title); line-height: 1.3; }
+.messages { padding-top: 18px; padding-bottom: 24px; }
+.date-divider {
+  margin: 22px 0 12px;
+  color: #b8b8b8;
+  letter-spacing: .02em;
+}
+.date-divider:first-child { margin-top: 0; }
+.message {
+  display: grid;
+  grid-template-columns: 14ch minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 8px;
+  margin: 0 -8px;
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+.message:hover { background: #181818; }
+.message time {
+  color: #a9a9a9;
+  font-size: var(--type-small);
+  line-height: inherit;
+}
+.message-name, button.message-name {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--accent);
+  font-size: var(--type-ui);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.message-content { min-width: 0; max-width: 76ch; line-height: 1.55; }
+.message-text { display: inline; }
+.reply-quote { margin: 5px 0 6px; font-size: 13px; }
+.reply-action { margin-left: 10px; }
+#message-input, dialog input, dialog textarea { font-size: 15px; }
+.dialog-title { font-size: 15px; }
+dialog label, .help-list, .command-feedback { font-size: 13px; }
+.user-row, .users-back { font-size: var(--type-ui); }
+.profile-id { font-size: var(--type-small); }
+@media (max-width: 600px) {
+  .channel, #create-channel { font-size: 13px; }
+  .chat-head h1 { font-size: 17px; }
+  .online, .date-divider { font-size: 12px; }
+  .message {
+    grid-template-columns: minmax(0, 10ch) minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 4px;
+    margin-inline: -4px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .message-name, button.message-name { font-size: 14px; line-height: 1.5; }
+  .message-content { line-height: 1.5; }
+  #message-input, dialog input, dialog textarea { font-size: 16px; }
 }
