@@ -4,7 +4,7 @@ Baud is a simple chat app, inspired by my personal amalgamation of classic compu
 
 ## Creating channels
 
-Set `BAUD_ADMIN_PASSWORD` when starting the server, for example `BAUD_ADMIN_PASSWORD="your-secret" cargo run`. Use **+ CREATE CHANNEL** and enter that password. Channel names use lowercase letters, numbers, and hyphens (up to 32 characters). Channels persist across restarts and appear for connected users. If the variable is unset, channel creation is disabled. Keep the password private and use HTTPS when accessing the server over a network.
+To create channels, start the server with `BAUD_ADMIN_PASSWORD="your-secret" cargo run` and enter that password under **+ CREATE CHANNEL**.
 
 ## Keyboard shortcuts
 
