@@ -107,6 +107,7 @@ async fn init_db() -> Result<SqlitePool, sqlx::Error> {
         .await?;
     let mut tx = db.begin().await?;
     sqlx::query("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, channel TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, time INTEGER NOT NULL)").execute(&mut *tx).await?;
+    // Upgrade databases created before profiles and replies.
     let columns = sqlx::query("PRAGMA table_info(messages)")
         .fetch_all(&mut *tx)
         .await?;
@@ -253,6 +254,7 @@ async fn get_messages(
     if !channel_exists(&state.db, &query.channel).await? {
         return Err(StatusCode::BAD_REQUEST);
     }
+    // The ID breaks ties between messages with the same timestamp.
     let rows = sqlx::query("SELECT m.id, m.sender_id, m.channel, m.name, m.text, m.time, p.id AS parent_id, p.sender_id AS parent_sender, p.name AS parent_name, p.text AS parent_text FROM messages m LEFT JOIN messages p ON p.id = m.reply_to AND p.channel = m.channel WHERE m.channel = ? AND (? IS NULL OR (m.time, m.id) < (SELECT time, id FROM messages WHERE channel = m.channel AND id = ?)) ORDER BY m.time DESC, m.id DESC LIMIT 50")
         .bind(&query.channel).bind(query.before).bind(query.before).fetch_all(&state.db).await
         .map_err(|err| { eprintln!("Failed to load messages: {err}"); StatusCode::INTERNAL_SERVER_ERROR })?;
@@ -392,6 +394,7 @@ async fn session(socket: WebSocket, state: AppState) {
             }
         }
     }
+    // A user stays online until their last connection closes.
     if let Some(id) = registered_id {
         let mut online = state.users_online.lock().await;
         if let Some(count) = online.get_mut(&id) {

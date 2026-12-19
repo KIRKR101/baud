@@ -17,6 +17,7 @@ if (!senderId) {
 }
 let latestNames = {};
 let histories = {};
+// Invalidates history requests after reconnecting.
 let generation = 0;
 let replyingTo = null;
 let selectedMessage = null;
@@ -214,6 +215,7 @@ async function loadOlder(channel, initial = false) {
       if (msg.reply && latestNames[msg.reply.sender_id])
         msg.reply.name = latestNames[msg.reply.sender_id];
     }
+    // Live messages may overlap the fetched page.
     const ids = new Set(h.messages.map((m) => m.id));
     h.messages = [...batch.filter((m) => !ids.has(m.id)), ...h.messages].sort(
       compareMessages,
@@ -345,6 +347,7 @@ function renderMessages(mode = "keep") {
     }
   }
   if (mode === "bottom") box.scrollTop = box.scrollHeight;
+  // Keep the same messages in view when older history arrives.
   else if (mode === "prepend")
     box.scrollTop = box.scrollHeight - oldHeight + oldTop;
   else box.scrollTop = oldTop;
@@ -729,6 +732,7 @@ function openUsers(id = null) {
   refreshUsers();
 }
 async function refreshUsers() {
+  // Ignore older responses when the view changes.
   const request = ++usersRequest;
   try {
     const response = await fetch("/users");
