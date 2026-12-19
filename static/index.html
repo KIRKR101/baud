@@ -101,9 +101,9 @@
         <div class="dialog-actions"><button type="button" id="cancel-channel">CANCEL</button><button type="submit">CREATE</button></div>
       </form>
     </dialog>
-    <dialog id="name-dialog">
+    <dialog id="name-dialog" aria-labelledby="name-dialog-title">
       <form method="dialog" id="name-form">
-        <div class="dialog-title">EDIT PROFILE</div>
+        <div class="dialog-title" id="name-dialog-title">EDIT PROFILE</div>
         <label for="name-input">Handle</label
         ><input id="name-input" maxlength="14" required /><label for="bio-input"
           >Bio</label
@@ -159,7 +159,7 @@
       </form>
     </dialog>
     <dialog id="users-dialog" aria-labelledby="users-title">
-      <div class="dialog-title" id="users-title">USERS</div>
+      <div class="dialog-title users-header"><span id="users-title">USERS</span><span id="profile-status"></span></div>
       <div id="users-content" class="users-content"></div>
       <form method="dialog" class="dialog-actions">
         <button value="close">CLOSE</button>

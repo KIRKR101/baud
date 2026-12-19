@@ -739,38 +739,42 @@ async function refreshUsers() {
     const focusedUser = document.activeElement.dataset?.userId;
     const focusedBack = document.activeElement.classList.contains("users-back");
     content.replaceChildren();
+    $("users-dialog").querySelector(".users-back")?.remove();
     const profile = users.find((user) => user.id === profileId);
+    $("users-dialog").classList.toggle("showing-profile", Boolean(profile));
     $("users-title").textContent = profile ? "PROFILE" : "USERS";
+    const status = $("profile-status");
+    status.textContent = profile ? (profile.online ? "ONLINE" : "OFFLINE") : "";
+    status.className = profile ? (profile.online ? "user-online" : "user-offline") : "";
     if (profile) {
       const back = document.createElement("button");
+      back.type = "button";
       back.className = "users-back";
       back.textContent = "← USERS";
       back.onclick = () => {
         profileId = null;
         refreshUsers();
       };
-      content.append(back);
+      $("users-dialog").querySelector(".dialog-actions").prepend(back);
       if (focusedUser || focusedBack) back.focus({ preventScroll: true });
+      const identity = document.createElement("div");
+      identity.className = "profile-identity";
       const heading = document.createElement("h2");
       heading.textContent = profile.name;
-      content.append(heading);
-      const status = document.createElement("p");
-      status.textContent = profile.online ? "ONLINE" : "OFFLINE";
-      status.className = profile.online ? "user-online" : "user-offline";
-      content.append(status);
+      identity.append(heading);
+      content.append(identity);
       if (profile.bio) {
         const bio = document.createElement("p");
         bio.className = "profile-bio";
         bio.textContent = profile.bio;
         content.append(bio);
       }
+      const details = document.createElement("div");
+      details.className = "profile-details";
       const count = document.createElement("p");
       count.textContent = `${profile.messages} ${profile.messages === 1 ? "message" : "messages"}`;
-      content.append(count);
-      const id = document.createElement("p");
-      id.className = "profile-id";
-      id.textContent = `ID: ${profile.id}`;
-      content.append(id);
+      details.append(count);
+      content.append(details);
     } else {
       if (!users.length) {
         content.textContent = "No users yet.";

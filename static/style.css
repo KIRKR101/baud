@@ -471,10 +471,6 @@ button.message-name:hover {
 .users-content p.user-online {
   color: #5692ff;
 }
-.profile-id {
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
 
 .handle {
   align-items: flex-start;
@@ -1108,7 +1104,6 @@ dialog {
   }
 }
 
-/* Typography and interaction tokens */
 :root {
   --surface: #101010;
   --surface-raised: #191919;
@@ -1199,7 +1194,6 @@ dialog input, dialog textarea { background: var(--surface); font-size: 15px; lin
 .reply-quote, .reply-preview { line-height: 1.5; }
 .reply-quote:hover, .reply-action:hover, .handle:hover .edit-profile-label { color: var(--accent); }
 
-/* One focus treatment, inset where an outline would be clipped. */
 :where(button, input, textarea, .messages):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -1227,7 +1221,6 @@ dialog input, dialog textarea { background: var(--surface); font-size: 15px; lin
   #message-input { font-size: 16px; }
 }
 
-/* A compact terminal transcript with a dedicated sender column. */
 :root {
   --type-small: 12px;
   --type-ui: 14px;
@@ -1287,7 +1280,6 @@ body { font-size: var(--type-body); line-height: 1.5; }
 .dialog-title { font-size: 15px; }
 dialog label, .help-list, .command-feedback { font-size: 13px; }
 .user-row, .users-back { font-size: var(--type-ui); }
-.profile-id { font-size: var(--type-small); }
 @media (max-width: 600px) {
   .channel, #create-channel { font-size: 13px; }
   .chat-head h1 { font-size: 17px; }
@@ -1304,3 +1296,50 @@ dialog label, .help-list, .command-feedback { font-size: 13px; }
   .message-content { line-height: 1.5; }
   #message-input, dialog input, dialog textarea { font-size: 16px; }
 }
+
+#users-dialog .users-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+#profile-status { font-size: var(--type-small); }
+#users-dialog .dialog-actions .users-back {
+  width: fit-content;
+  margin-right: auto;
+}
+#users-dialog.showing-profile .dialog-actions {
+  border-top: 0;
+  padding-top: 0;
+}
+.profile-identity {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.users-content .profile-identity h2 {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.3;
+}
+.users-content .profile-bio {
+  margin: 18px 0 0;
+  line-height: 1.6;
+}
+.profile-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.users-content .profile-details p {
+  margin: 0;
+  font-size: var(--type-small);
+}
+#name-dialog .dialog-actions { margin-top: 24px; }
+#name-dialog textarea { min-height: 112px; }
