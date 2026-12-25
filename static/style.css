@@ -150,6 +150,13 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.message-text code {
+  padding: 1px 4px;
+  border: 1px solid #444;
+  background: #171717;
+  font-family: inherit;
+}
+.message-text a { color: var(--accent); text-decoration: underline; }
 .message time {
   color: #999;
   font-size: 12px;

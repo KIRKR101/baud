@@ -318,7 +318,7 @@ function renderMessages(mode = "keep") {
     }
     const text = document.createElement("span");
     text.className = "message-text";
-    text.textContent = msg.text;
+    renderMarkdown(text, msg.text);
     const time = document.createElement("time");
     time.dateTime = date.toISOString();
     time.title = date.toLocaleString(undefined, {
@@ -352,6 +352,47 @@ function renderMessages(mode = "keep") {
     box.scrollTop = box.scrollHeight - oldHeight + oldTop;
   else box.scrollTop = oldTop;
   updateLatest();
+}
+
+// Render the small inline Markdown subset used in chat without interpreting
+// user content as HTML. Unsupported syntax remains ordinary text.
+function renderMarkdown(container, source) {
+  const token = /\[([^\]\n]+)\]\(([^\s)]+)\)|\*\*([^*\n]+)\*\*|__([^_\n]+)__|`([^`\n]+)`|\*([^*\n]+)\*|_([^_\n]+)_|\n/g;
+  let cursor = 0;
+  for (const match of source.matchAll(token)) {
+    const index = match.index;
+    if (index > cursor) container.append(document.createTextNode(source.slice(cursor, index)));
+    if (match[0] === "\n") {
+      container.append(document.createElement("br"));
+    } else if (match[1] !== undefined) {
+      const link = document.createElement("a");
+      link.textContent = match[1];
+      try {
+        const url = new URL(match[2], window.location.href);
+        if (["http:", "https:", "mailto:"].includes(url.protocol)) {
+          link.href = url.href;
+          if (url.protocol !== "mailto:") {
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          }
+          container.append(link);
+        } else {
+          container.append(document.createTextNode(match[0]));
+        }
+      } catch {
+        container.append(document.createTextNode(match[0]));
+      }
+    } else {
+      const element = document.createElement(
+        match[3] !== undefined || match[4] !== undefined ? "strong" :
+          match[5] !== undefined ? "code" : "em",
+      );
+      element.textContent = match[3] ?? match[4] ?? match[5] ?? match[6] ?? match[7];
+      container.append(element);
+    }
+    cursor = index + match[0].length;
+  }
+  if (cursor < source.length) container.append(document.createTextNode(source.slice(cursor)));
 }
 function selectChannel(channel) {
   if (channel !== current) {
